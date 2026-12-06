@@ -1,62 +1,114 @@
-#Requires -Version 7.0
+#Requires -Version 5.1
 
 <#
 ============================================================
 sit.ps1 (ALL-PY-SRC-REPOS)
 ============================================================
-Updated: 2026-08-10 (uses pyproject.toml [dependency-groups]; uv sync installs dev and docs groups by default)
+Updated: 2026-12-06
+FOR: Windows PowerShell. On macOS or Linux, use sit.sh instead.
 
-Situate project dependencies, lint, test, and build docs.
-For Python tooling repos only.
+WHAT: Gets a project situated in one command: installs Python,
+      updates and syncs dependencies, runs Git hooks, type checks,
+      runs tests, and builds the docs.
 
-Run with:
-.\sit.ps1
+HOW: 1. Open the project folder in VS Code.
+        Use one VS Code window per project.
+        Check: the Explorer (left side) shows sit.ps1 at the top level,
+        not inside another folder. If not, choose File > Open Folder
+        and select the folder that contains sit.ps1.
+     2. Open a terminal: in the VS Code menu, choose Terminal > New Terminal.
+        It opens in the project folder and uses PowerShell.
+     3. Paste this command and press Enter:
+
+        .\sit.ps1
+
+     If Windows says running scripts is disabled, paste this,
+     press Enter, then run the command above again:
+
+        Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+     This allows scripts in this terminal window only.
+
+OBS: Updates dependency and hook versions, then stages changes
+     with git add . Review all changes before committing.
+OBS: Skips tests or docs with a note if tests/ or zensical.toml is missing.
+============================================================
 #>
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-# ============================================================
-# Precheck: pyproject.toml must use [dependency-groups], not the
-# old [project.optional-dependencies]. With the old table, `uv sync`
-# succeeds but does NOT install dev/docs, and later steps fail confusingly.
-# ============================================================
-if (Test-Path "pyproject.toml") {
-    $pyproject = Get-Content "pyproject.toml" -Raw
-    if ($pyproject -match '(?m)^\[project\.optional-dependencies\]') {
-        Write-Host ""
-        Write-Host "ERROR: pyproject.toml uses the old [project.optional-dependencies] table." -ForegroundColor Red
-        Write-Host ""
-        Write-Host "This repo has not been migrated. 'uv sync' would run but NOT install" -ForegroundColor Yellow
-        Write-Host "the dev and docs dependencies, so linting, tests, and docs would fail." -ForegroundColor Yellow
-        Write-Host ""
-        Write-Host "FIX: open pyproject.toml and rename this one line:" -ForegroundColor Cyan
-        Write-Host "    [project.optional-dependencies]   ->   [dependency-groups]" -ForegroundColor Cyan
-        Write-Host ""
-        Write-Host "Then run .\sit.ps1 again." -ForegroundColor Cyan
-        Write-Host ""
-        exit 1
+# WHY: Stop on the first required step that fails.
+function Invoke-Step {
+    param([scriptblock]$Cmd)
+    & $Cmd
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "FAILED (exit $LASTEXITCODE): $Cmd" -ForegroundColor Red
+        exit $LASTEXITCODE
     }
 }
 
-uv self update
-uv lock --upgrade
-uv sync
+# WHY: Report a problem without stopping the remaining steps.
+function Invoke-ReportOnly {
+    param([scriptblock]$Cmd, [string]$Note)
+    & $Cmd
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "NOTE: $Note" -ForegroundColor Yellow
+    }
+}
 
-uv run pre-commit install
-uv run pre-commit autoupdate
+function Write-Skip {
+    param([string]$Message)
+    Write-Host "SKIPPED: $Message" -ForegroundColor Yellow
+}
 
-git add -A
-uv run pre-commit run --all-files
-# repeat if changes were made
-uv run pre-commit run --all-files
+# === Environment ===
+Invoke-Step { uv python install }
+Invoke-Step { uv lock --upgrade }
+Invoke-Step { uv sync }
+Invoke-ReportOnly { uv audit } "uv audit reported a dependency issue (see above). Continuing; update dependencies when a fix is available."
 
-# run common chores
-uv run ruff format .
-uv run ruff check . --fix
-uv run ty check
-uv run python -m pytest
-uv run python -m zensical build
+# === Git hooks ===
+Invoke-Step { uvx prek install --force }
+Invoke-Step { uvx prek update }
 
-Write-Host "All commands executed successfully."
-Write-Host "Run a Python module to verify .venv/ is working correctly."
+# run git hooks (first pass may correct files)
+Invoke-Step { git add . }
+uvx prek run --all-files
+
+# stage corrections and require a successful second pass
+Invoke-Step { git add . }
+Invoke-Step { uvx prek run --all-files }
+
+# === Type check ===
+Invoke-ReportOnly { uv run ty check } "ty found type issues (see above). Continuing; fix them when you can."
+
+# === Tests ===
+$testFiles = @()
+if (Test-Path -LiteralPath "tests" -PathType Container) {
+    $testFiles = @(Get-ChildItem -Path "tests" -Recurse -File -Include "test_*.py", "*_test.py")
+}
+if ($testFiles.Count -eq 0) {
+    Write-Skip "To run tests, add a tests/ folder to the project root with at least one test file, such as tests/test_example.py."
+}
+else {
+    uv run python -m pytest
+    if ($LASTEXITCODE -eq 5) {
+        # OBS: pytest exit code 5 means no tests were collected.
+        Write-Skip "pytest found no tests. Add at least one function named test_... to a file in tests/."
+    }
+    elseif ($LASTEXITCODE -ne 0) {
+        Write-Host "FAILED (exit $LASTEXITCODE): tests did not pass. Read the pytest output above." -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+}
+
+# === Docs ===
+if (Test-Path -LiteralPath "zensical.toml" -PathType Leaf) {
+    Invoke-Step { uv run python -m zensical build }
+}
+else {
+    Write-Skip "To build docs, add zensical.toml to the project root folder."
+}
+
+Write-Host "Done. Review all changes before committing and pushing." -ForegroundColor Green

@@ -1,71 +1,65 @@
 # ============================================================
-# zensical.toml (ALL-PY-SRC-REPOS)
+# zensical.toml (ALL-PY-REPOS)
 # ============================================================
-# Updated: 2026-08-20
+# Updated: 2026-12-06
 #
-# REQ: Python src/ repositories SHOULD provide documentation configuration.
-# NEED: plugins.mkdocstrings for src/ api generation.
-# pyproject.toml docs needs zensical and mkdocstrings[python].
-# WHY: Centralizes project documentation configuration.
+# WHAT: Zensical builds the Markdown files in docs/ into a website in site/.
+#
+# WHY: Professional work must be communicated, not just completed.
+#      A project website explains the purpose, methods, and results
+#      so others can evaluate, reproduce, and reuse the work.
+#
+# REQ: pyproject.toml docs dependency group includes zensical
+#      and mkdocstrings[python] (for the API page).
+#
+# OBS: The menu is built from the files and folders in docs/.
+# OBS: Zensical's standard Markdown extensions are on:
+#      !!! notes, ??? collapsible notes, <details markdown>,
+#      mermaid diagrams, task lists, tabs, and code highlighting.
+# OBS: docs/api.md is generated from docstrings in src/.
+# OBS: The docs workflow publishes site/ to GitHub Pages.
+#
+# HOW: Build to check for errors, or preview in a browser
+#      (refreshes as files change; Ctrl+C stops):
+#
+#   uv run --group docs zensical build
+#   uv run --group docs zensical serve --open
+# ============================================================
 
 [project]
-site_name = "Docs" # CUSTOM: Set the name that appears in the browser tab.
+site_name = "Docs" # CUSTOM: Name shown in the browser tab.
 site_url = "https://denisecase.github.io/datafun-05-sql/"
 repo_url = "https://github.com/denisecase/datafun-05-sql"
 repo_name = "datafun-05-sql"
-site_description = "Project Documentation" # CUSTOM: Set the description.
-docs_dir = "docs" # source directory for documentation markdown files
-site_dir = "site" # output directory for generated site (ignored by Git; not in repo)
-edit_uri = "edit/main/docs/" # "Edit this page" links (GitHub)
-extra_javascript = [
-    "javascripts/read-aloud.js",
-    "javascripts/concept-quiz.js",
-]
+site_description = "Project Documentation" # CUSTOM: Short description.
+docs_dir = "docs"
+site_dir = "site" # WHY: Generated output; ignored by Git.
+edit_uri = "edit/main/docs/" # WHY: "Edit this page" links to GitHub.
 
 [project.extra]
-# WHY: Social links provide easy access to project repositories and profiles.
 social = [
-    {icon = "fontawesome/brands/github", link = "https://github.com/denisecase/datafun-05-sql" },
+    { icon = "fontawesome/brands/github", link = "https://github.com/denisecase/datafun-05-sql" },
 ]
 
-[project.markdown_extensions]
-md_in_html = {} # WHY: Allow Markdown inside HTML blocks when the opening tag includes `markdown`, e.g. <details markdown>...</details>
-pymdownx.superfences = {} # WHY: Enables support for fenced code blocks with syntax highlighting and custom options.
-
-# ------------------------------------------------------------
-# Plugins
-# ------------------------------------------------------------
-
-[project.plugins.mkdocstrings.handlers.python]
-paths = ["src"] # WHY: MkDocstrings auto-generates documentation from code; this points it to the source code directory.
-
-[project.plugins.mkdocstrings.handlers.python.options]
-docstring_style = "google" # WHY: Google style docstrings are widely used and supported by many tools.
-show_source = true # WHY: Showing source code can help users understand implementation details.
-show_root_heading = true # WHY: Displaying the root heading provides context for the documentation structure.
-show_root_toc_entry = true # WHY: Including the root in the table of contents helps users navigate the documentation.
-show_signature_annotations = true # WHY: Displaying type annotations in function signatures improves clarity and understanding of the code's expected inputs and outputs.
-separate_signature = true # WHY: Separating the signature from the description enhances readability and comprehension of the documentation.
-show_submodules = true # WHY: Including submodules in the documentation provides a complete view of the codebase and its structure.
-
-[project.plugins.search]
-lang = "en" # WHY: Search plugin provides instant search functionality for documentation.
+# WHY: No [project.markdown_extensions] table, so Zensical's full standard set
+#      stays on. Adding that table replaces the whole set.
 
 [project.theme]
-# SEE: https://zensical.org/docs/setup/navigation/#instant-navigation-zensicaltoml
+language = "en"
 features = [
-    "navigation.tracking", # WHY: Track documentation navigation behavior.
-    "navigation.expand", # WHY: Expandable navigation helps users focus on relevant sections.
-    "navigation.path", # WHY: Path navigation helps users understand location.
-    "navigation.prune", # WHY: Pruning simplifies navigation.
-    "navigation.indexes", # WHY: Indexes provide an overview of documentation structure.
-    "toc.follow", # WHY: Keep table of contents in sync with the current page.
-    "toc.integrate", # WHY: Integrate table of contents into navigation.
-    "navigation.top", # WHY: Add a back-to-top button.
+    "content.code.copy", # WHY: Copy button so commands are pasted, not retyped.
+    "navigation.footer", # WHY: Previous/Next links at the bottom of each page.
+    "navigation.expand", # WHY: Menu sections start open.
+    "navigation.indexes", # WHY: A folder's index.md is its section page.
+    "navigation.path", # WHY: Shows where the page sits in the site.
+    "navigation.top", # WHY: Back-to-top button.
+    "navigation.tracking", # WHY: Address bar follows the current heading.
+    "toc.follow", # WHY: Page outline follows the reader.
 ]
 
-# ------------------------------------------------------------
-# Navigation
-# ------------------------------------------------------------
-# If no explicit navigation is provided,
-# then folder-based navigation will be used automatically.
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"] # WHY: Find the package in src/ without installing it.
+
+[project.plugins.mkdocstrings.handlers.python.options]
+show_submodules = true # WHY: One ::: line documents every module.
+show_source = false # WHY: Keep the page short; the code is on GitHub.

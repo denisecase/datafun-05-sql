@@ -1,5 +1,6 @@
 # API Reference
 
-This page is auto-generated from Python docstrings.
+Generated from the docstrings in **src/**.
+Clear docstrings make this page useful.
 
 ::: datafun

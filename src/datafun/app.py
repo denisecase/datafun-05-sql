@@ -1,227 +1,180 @@
-"""src/datafun/app.py - Project script.
+# /// script
+# requires-python = ">=3.14"
+# dependencies = [
+#     "altair",
+#     "marimo",
+#     "pandas",
+# ]
+# ///
+"""src/datafun/app.py - Reactive SQL explorer.
 
 Author: Denise Case
 Date: 2026-08
 
-HOW TO RUN THIS FILE:
+REQUIREMENTS:
 
-From the VS Code menu (with only this project open in VS Code),
-click "Terminal" / New Terminal to
-open an integrated Terminal in the root project folder.
-Paste the following command and press ENTER or RETURN
-to run this file as a script:
+1. Add marimo to notebooks in pyproject.toml.
+2. Install the required dependencies using **uv sync**.
 
-uv run python -m datafun.app
+RUN:
+
+Open this project folder in VS Code.
+Open an integrated Terminal in the root project folder
+and paste the following command.
+
+uv run marimo run src/datafun/app.py
+
+EDIT:
+
+uv run marimo edit src/datafun/app.py
 
 DOMAIN:
 
 A small business with regions, stores, and employees.
 
-The data is stored in three related CSV files:
-
-- one row per region
-- one row per store
-- one row per employee
+The data is stored in three related tables.
 
 One region can have many stores.
 One store can have many employees.
 
 EXPLORE:
 
-Sometimes the information needed for an analysis
-is stored in more than one related table.
+Use the dropdown to select a region.
 
-SQL is especially useful when tables share keys
-and we want to analyze information across them.
+Python passes the selected value to SQL as a bound parameter.
+SQL joins the related tables and returns one row per store.
 
-A simple Python and SQL process is:
+The SQL query result is returned as a pandas DataFrame.
+Python then visualizes the result.
 
-1. LOAD the related tables.
-2. INSPECT the grain and keys.
-3. CREATE a SQLite database.
-4. LOAD the tables into SQLite.
-5. QUERY across related tables with SQL.
-6. VISUALIZE the query result with Python.
-7. SUMMARIZE what you found.
-8. DISPLAY the visualization.
+Change the selected region and Marimo automatically
+updates the query result and chart.
 
-DESIGN:
+NO LOGGING:
 
-Use this file to declare the data-specific choices
-and the reasoning behind them,
-then orchestrate the work.
+In this notebook, we do not configure logging because a browser-based
+WASM app has no persistent Python server to store log files.
 
-SQLite comes from the Python Standard Library.
-Pandas loads tabular data into SQLite
-and returns SQL query results as DataFrames.
-Reusable visualization functions come from eda-vizkit.
+FIRST: IMPORT AND APP SETUP (ALWAYS)
 
-The SQL stays here because the query is an
-analytical decision specific to this project.
+THEN: PLAN CELLS FIRST - I want these cells:
+
+1. opening Markdown
+2. load (related) data
+3. create database for SQL
+4. choose a selected region
+5. run a parameterized SQL query
+6. show selection
+7. show df table and chart result
+
+Note: No need to call @app.cell functions in marimo,
+it triggers them automagically.
+I could name them all "_", but I choose to
+give them internal function names starting with "_"
+so I can organize my thinking and my app.
 """
 
-# === DECLARE IMPORTS (BRING IN FREE CODE) ===
+# WHY: marimo displays each cell's last expression, so bare expressions are intended.
+# ruff: noqa: B018
 
-import logging
-from pathlib import Path
-import sqlite3
-from typing import Final
+# === 0: DECLARE IMPORTS AND CREATE APP ===
 
-from datafun_toolkit.logger import get_logger, log_header, log_path
-from eda_vizkit import save_chart
-import matplotlib.pyplot as plt
-import pandas as pd
+import marimo
 
-# === CONFIGURE LOGGER ONCE FOR THE APPLICATION ===
-
-LOG: logging.Logger = get_logger("P05", level="DEBUG")
-
-# === DECLARE GLOBAL CONSTANTS ===
-
-# Some global variables are CONSTANT.
-# They do NOT change while the program runs.
-# By convention, constants use UPPERCASE_WITH_UNDERSCORES.
-# Final indicates that the value should not be reassigned.
-
-# === LOCATE THE DATA FILES ===
-
-DATA_DIR: Final[Path] = Path("data") / "retail"
-
-REGION_FILE: Final[Path] = DATA_DIR / "region.csv"
-STORE_FILE: Final[Path] = DATA_DIR / "store.csv"
-EMPLOYEE_FILE: Final[Path] = DATA_DIR / "employee.csv"
-
-# === LOCATE THE SQLITE DATABASE ===
-
-DATABASE_FILE: Final[Path] = DATA_DIR / "business.sqlite"
-
-# === LOCATE THE CHART OUTPUT ===
-
-CHART_DIR: Final[Path] = Path("docs") / "images"
-CHART_PATH: Final[Path] = CHART_DIR / "first-chart.png"
-
-# === DETERMINE WHAT ONE ROW REPRESENTS ===
-
-REGION_GRAIN: Final[str] = "one business region"
-STORE_GRAIN: Final[str] = "one store"
-EMPLOYEE_GRAIN: Final[str] = "one employee"
-
-# === DESCRIBE THE TABLE RELATIONSHIPS ===
-
-RELATIONSHIP_DECISION: Final[str] = r"""
-The data is stored in three related tables.
-
-One region can have many stores.
-The stores table uses region_id to identify each store's region.
-
-One store can have many employees.
-The employees table uses store_id to identify each employee's store.
-
-The shared keys connect information stored in different tables.
-"""
-
-# === DEFINE THE ANALYTICAL QUESTION ===
-
-CUSTOM_QUERY_DECISION: Final[str] = r"""
-I want to compare the number of employees working at each store.
-The result should have one row per store.
-
-The information I need requires all three tables:
- - region name is in regions,
- - store name is in stores,
- - employee info is in employees.
-"""
-
-# === WRITE THE SQL QUERY ===
-
-CUSTOM_SQL_QUERY: Final[str] = """
-SELECT
-    r.region_name,
-    s.store_name,
-    COUNT(e.employee_id) AS employee_count
-FROM regions AS r
-JOIN stores AS s
-    ON r.region_id = s.region_id
-LEFT JOIN employees AS e
-    ON s.store_id = e.store_id
-GROUP BY
-    r.region_name,
-    s.store_name
-ORDER BY
-    employee_count DESC;
-"""
-
-# === CHOOSE A VISUALIZATION ===
-
-CUSTOM_CHART_DECISION: Final[str] = r"""
-The query result has one numeric value
-(employee count) for each store.
-
-A bar chart works for comparing
-a numeric value across named categories.
-Every pandas df has a
-plot.box() method for creating box plots.
-"""
+__generated_with = "0.24.0"
+app = marimo.App(width="medium")
 
 
-# === DEFINE THE MAIN FUNCTION ===
+with app.setup:
+    from pathlib import Path
+    import sqlite3
+    import sys
+
+    import altair as alt
+    import marimo as mo
+    import pandas as pd
+
+    notebook_location = mo.notebook_location()
+    if notebook_location is None:
+        raise RuntimeError("Unable to determine notebook location.")
+
+    NOTEBOOK_LOCATION = Path(notebook_location)
+
+    DATA_DIR = NOTEBOOK_LOCATION.parents[1] / "data" / "retail"
+    PUBLIC_DIR = NOTEBOOK_LOCATION / "public"
+
+    REGION_FILENAME = "region.csv"
+    STORE_FILENAME = "store.csv"
+    EMPLOYEE_FILENAME = "employee.csv"
+
+    def load_csv_for_notebook(
+        *,
+        local_path: Path,
+        public_path: Path,
+    ) -> pd.DataFrame:
+        """Load a CSV locally or in a deployed WASM app."""
+        if sys.platform == "emscripten":
+            from pyodide.http import open_url
+
+            return pd.read_csv(open_url(str(public_path)))
+
+        if not local_path.is_file():
+            raise FileNotFoundError(f"Required data file not found: {local_path}")
+
+        return pd.read_csv(local_path)
 
 
-def main() -> None:
-    """Entry point when running this file as a Python script.
+@app.cell
+def _title():
+    # === INTRODUCE THE EXPLORER ===
 
-    This is where the instructions begin.
+    mo.md(r"""
+    # Reactive Related Data Analysis
 
-    Arguments: None.
-    Returns: None.
-    """
-    log_header(LOG, "P05 - PYTHON AND SQL")
+    Explore related data interactively.
+    The data has two one-to-many relationships: **region:store:employee.**
+    How to use: Choose a region.
+    SQL will join the related tables andreturn the result to Python.
+    | [Project Source](https://github.com/denisecase/datafun-05-sql/blob/main/src/datafun/app.py)
+    | [Project Docs](https://denisecase.github.io/datafun-05-sql/)
+    ---
+    """)
 
-    LOG.info("===================================")
-    LOG.info("START main()")
-    LOG.info("===================================")
 
-    LOG.info("-------------------------------")
-    LOG.info("01. LOAD the related tables.")
-    LOG.info("-------------------------------")
+@app.cell
+def _load_data():
+    # === LOAD THE RELATED DATA ===
 
-    log_path(LOG, "regions file", path=REGION_FILE)
-    log_path(LOG, "stores file", path=STORE_FILE)
-    log_path(LOG, "employees file", path=EMPLOYEE_FILE)
+    # When running as a browser-based WASM app,
+    # read the CSV files from the public folder.
+    #
+    # When running locally,
+    # read the CSV files from data/retail.
 
-    regions_df: pd.DataFrame = pd.read_csv(REGION_FILE)
-    stores_df: pd.DataFrame = pd.read_csv(STORE_FILE)
-    employees_df: pd.DataFrame = pd.read_csv(EMPLOYEE_FILE)
+    regions_df = load_csv_for_notebook(
+        local_path=DATA_DIR / REGION_FILENAME,
+        public_path=PUBLIC_DIR / REGION_FILENAME,
+    )
 
-    LOG.info("Related tables loaded successfully.")
+    stores_df = load_csv_for_notebook(
+        local_path=DATA_DIR / STORE_FILENAME,
+        public_path=PUBLIC_DIR / STORE_FILENAME,
+    )
 
-    LOG.info("-------------------------------")
-    LOG.info("02. INSPECT the grain and keys.")
-    LOG.info("-------------------------------")
+    employees_df = load_csv_for_notebook(
+        local_path=DATA_DIR / EMPLOYEE_FILENAME,
+        public_path=PUBLIC_DIR / EMPLOYEE_FILENAME,
+    )
 
-    LOG.info(f"Regions grain: {REGION_GRAIN}")
-    LOG.info(f"Stores grain: {STORE_GRAIN}")
-    LOG.info(f"Employees grain: {EMPLOYEE_GRAIN}")
+    # Return the dataframes in the order expected by the next cell.
+    return employees_df, regions_df, stores_df
 
-    LOG.info(f"Regions columns: {regions_df.columns.tolist()}")
-    LOG.info(f"Stores columns: {stores_df.columns.tolist()}")
-    LOG.info(f"Employees columns: {employees_df.columns.tolist()}")
 
-    LOG.info(RELATIONSHIP_DECISION)
+@app.cell
+def _create_database(employees_df, regions_df, stores_df):
+    # === CREATE AN IN-MEMORY SQLITE DATABASE ===
 
-    LOG.info("-------------------------------")
-    LOG.info("03. CREATE a SQLite database.")
-    LOG.info("-------------------------------")
-
-    log_path(LOG, "SQLite database", path=DATABASE_FILE)
-
-    connection: sqlite3.Connection = sqlite3.connect(DATABASE_FILE)
-
-    LOG.info("SQLite database connection created.")
-
-    LOG.info("-------------------------------")
-    LOG.info("04. LOAD the tables into SQLite.")
-    LOG.info("-------------------------------")
+    connection = sqlite3.connect(":memory:")
 
     regions_df.to_sql(
         "regions",
@@ -244,90 +197,115 @@ def main() -> None:
         index=False,
     )
 
-    LOG.info("Related tables loaded into SQLite.")
+    # Last value returned is the number of records in the last table.
+    # Instead, show a message using mo.md() in Markdown for this cell.
 
-    LOG.info("-------------------------------")
-    LOG.info("05. QUERY across related tables with SQL.")
-    LOG.info("-------------------------------")
+    mo.md("Database connected and tables loaded.")
 
-    LOG.info(CUSTOM_QUERY_DECISION)
-    LOG.info(f"\nSQL query:\n{CUSTOM_SQL_QUERY}")
+    # Return the connection as a one-element tuple
+    # to make it available to other cells.
+    return (connection,)
 
-    result_df: pd.DataFrame = pd.read_sql_query(
-        CUSTOM_SQL_QUERY,
+
+@app.cell
+def _choose_region(regions_df):
+    # === CHOOSE A REGION ===
+
+    region_names = sorted(regions_df["region_name"].tolist())
+
+    region_dropdown = mo.ui.dropdown(
+        options=region_names,
+        value=region_names[0],
+        label="Choose a region",
+    )
+
+    # Display it.
+    region_dropdown
+
+    # Return it as a tuple.
+    return (region_dropdown,)
+
+
+@app.cell
+def _run_query(connection, region_dropdown):
+    # === RUN A PARAMETERIZED SQL QUERY ===
+
+    sql_query = """
+    SELECT
+        r.region_name,
+        s.store_name,
+        COUNT(e.employee_id) AS employee_count
+    FROM regions AS r
+    JOIN stores AS s
+        ON r.region_id = s.region_id
+    LEFT JOIN employees AS e
+        ON s.store_id = e.store_id
+    WHERE r.region_name = ?
+    GROUP BY
+        r.region_name,
+        s.store_name
+    ORDER BY
+        employee_count DESC;
+    """
+
+    # The question mark is a placeholder.
+    # The selected region is passed separately
+    # to SQLite as a bound parameter.
+
+    result_df = pd.read_sql_query(
+        sql_query,
         connection,
+        params=[region_dropdown.value],
     )
 
-    LOG.info(f"\nQuery result:\n{result_df}")
+    # Return the result dataframe and the SQL query for inspection.
+    return result_df, sql_query
 
-    LOG.info("-------------------------------")
-    LOG.info("06. VISUALIZE the query result with Python.")
-    LOG.info("-------------------------------")
 
-    LOG.info(CUSTOM_CHART_DECISION)
+@app.cell
+def _show_selection(region_dropdown):
+    # === USE MARKDOWN TO SHOW THE CURRENT ANALYTICAL CHOICE ===
 
-    employee_ax = result_df.plot.bar(
-        x="store_name",
-        y="employee_count",
-        legend=False,
+    mo.md(
+        f"""
+        ## Employees by Store
+
+        Selected region: **{region_dropdown.value}**
+        (passed to SQL as a bound parameter).
+        """
     )
 
-    # CUSTOM: The analyst can customize the returned Matplotlib Axes object.
-    employee_ax.set_title("Employees by Store")
-    employee_ax.set_xlabel("Store")
-    employee_ax.set_ylabel("Number of Employees")
 
-    CHART_DIR.mkdir(parents=True, exist_ok=True)
+@app.cell
+def _show_df_table_and_chart(region_dropdown, result_df):
+    # === DISPLAY THE SQL QUERY RESULT ===
 
-    save_chart(
-        employee_ax,
-        CHART_PATH,
+    # Display the result dataframe and chart
+    # side by side (in a horizontal hstack).
+
+    # WHY: mark="bar" instead of .mark_bar(); same chart,
+    # and type checkers can follow it.
+    employee_chart = (
+        alt.Chart(result_df, mark="bar")
+        .encode(
+            x=alt.X("store_name:N", title="Store", sort="-y"),
+            y=alt.Y("employee_count:Q", title="Number of Employees"),
+        )
+        .properties(
+            title=f"Employees by Store - {region_dropdown.value}",
+            width="container",
+        )
     )
 
-    LOG.info(f"Chart saved successfully at {CHART_PATH}.")
+    # Display vertical (stacked) layout of a list of items.
+    # first the df table, then the chart.
+    mo.vstack(
+        [
+            result_df,
+            employee_chart,
+        ]
+    )
 
-    LOG.info("-------------------------------")
-    LOG.info("07. SUMMARIZE what you found.")
-    LOG.info("-------------------------------")
-
-    # Run this app first.
-    # Review the SQL result and visualization.
-    # Then record your CUSTOM observations
-    # in a simple multi-line raw string.
-
-    LOG.info(r"""CUSTOM OBSERVATIONS:
-    The SQL query connected information from
-    the regions, stores, and employees tables.
-
-    The result has one row per store.
-
-    I observed ...
-
-    Based on this result, I would next like to explore ...
-    """)
-
-    LOG.info("-------------------------------")
-    LOG.info("08. DISPLAY the visualization.")
-    LOG.info("-------------------------------")
-
-    LOG.info("In a script, call plt.show() at the end to display all charts.")
-    LOG.info("Close all chart windows (with the close button) to continue.")
-
-    plt.show()
-
-    connection.close()
-
-    LOG.info("===================================")
-    LOG.info("END main() - Executed successfully!")
-    LOG.info("===================================")
-
-
-# === CONDITIONAL EXECUTION GUARD ===
-
-# WHY: This is standard Python "boilerplate" - we copy and paste it
-# into every Python script. It is a "conditional execution" guard,
-# meaning: if this file is being run as a script, then execute the code
-# in the main() function.
 
 if __name__ == "__main__":
-    main()
+    app.run()

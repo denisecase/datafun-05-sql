@@ -1,7 +1,7 @@
 # datafun-05-sql
 
 [![Workflow Guide](https://img.shields.io/badge/Pro--Guide-pro--analytics--02-green)](https://denisecase.github.io/pro-analytics-02/workflow-b-apply-example-project/)
-[![Python 3.14](https://img.shields.io/badge/python-3.14%2B-blue?logo=python)](./pyproject.toml)
+[![Python 3.15](https://img.shields.io/badge/python-3.15%2B-blue?logo=python)](./pyproject.toml)
 [![uv managed](https://img.shields.io/badge/uv-managed-DE5FE9)](https://docs.astral.sh/uv/)
 [![ty type checked](https://img.shields.io/badge/ty-type_checked-2F80ED)](https://docs.astral.sh/ty/)
 [![marimo](https://img.shields.io/badge/marimo-reactive_notebook-FF6B6B)](https://docs.marimo.io/)
@@ -58,7 +58,7 @@ This project produces the same results in several useful forms.
 - [**Reactive App (marimo)**](https://denisecase.github.io/datafun-05-sql/app/)
   - run the analysis interactively in a browser
 
-- [**Reactive Notebook (marimo)**](./src/datafun/notebook.py)
+- [**Reactive Notebook (marimo)**](./src/datafun/app.py)
   - view the Python source used to create the reactive app
 
 ## Initial Results
@@ -137,8 +137,6 @@ Copy each command, paste into your terminal, and hit ENTER,
 to run each command one at a time.
 
 ```shell
-uv self update
-uv python pin 3.14
 uv python install
 uv lock --upgrade
 uv sync
@@ -153,14 +151,14 @@ git add -A
 uv run pre-commit run --all-files
 
 # run the Python module
-uv run python -m datafun.app
+uv run python -m datafun.main
 
 # run marimo nb as a reactive app
 # press Ctrl + C in the terminal to exit
-uv run marimo run src/datafun/notebook.py
+uv run marimo run src/datafun/app.py
 
 # Or: run marimo nb as a notebook
-uv run marimo edit src/datafun/notebook.py
+uv run marimo edit src/datafun/app.py
 
 # do chores
 uv run ruff format .
