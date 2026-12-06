@@ -318,7 +318,7 @@ def main() -> None:
     connection.close()
 
     LOG.info("===================================")
-    LOG.info("END main() - Executed successfully!")
+    LOG.info("Executed successfully!")
     LOG.info("===================================")
 
 

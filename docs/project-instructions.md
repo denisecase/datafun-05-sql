@@ -1,14 +1,8 @@
 # Project-Specific Instructions
 
-## Phase 4: First Technical Modification
+Use with the [EPIC Workflows](https://applied-python.github.io/epic/).
 
-Make one small technical change.
-Run the project again and see what happens.
-If your change causes an error, read the message, correct the problem,
-and rerun the project.
-You can always revert (CTRL z) changes or return to the example code.
-Follow this debugging process
-until your initial technical modification runs successfully.
+## Perform a First Technical Modification
 
 The focus here is on related tables.
 Take any two related tables, join them using SQL, and provide information that
@@ -26,9 +20,9 @@ Suggestions:
 
 Confirm the project runs successfully after your change.
 
-## Phase 5 Suggestions
+## Implement a Custom Project (Using These Techniques)
 
-### Phase 5 Suggestion: Different Domain
+### Idea: Different Domain
 
 Implement the same Python and SQL pattern
 for one of the provided non-retail domains.
@@ -47,7 +41,7 @@ Then:
 The table names and column names will change,
 but the related-table pattern should be very similar.
 
-### Phase 5 Suggestion: Explore DuckDB
+### Idea: Explore DuckDB
 
 Apply the same analytical idea using DuckDB instead of SQLite.
 
@@ -78,15 +72,10 @@ As you work, focus on:
 - how parameterized queries safely provide values to SQL
 - you do NOT need to implement a Marimo version of your custom work
 
-## Professional Communication
+## Communicate Results Professionally
 
-Make sure your repository correctly presents and reflects **your work**.
-Remove educational instructions that are no
-longer needed and verify key areas **showcase your skills**:
-
-- README.md
-- docs/
-- src/
+Remove example instructions that no longer apply,
+so the README, docs/, and src/ present **your work**.
 
 The example projects are MIT licensed.
 You are free to use and modify as you like.

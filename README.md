@@ -1,6 +1,6 @@
 # datafun-05-sql
 
-[![Workflow Guide](https://img.shields.io/badge/Pro--Guide-pro--analytics--02-green)](https://denisecase.github.io/pro-analytics-02/workflow-b-apply-example-project/)
+[![EPIC Workflows](https://img.shields.io/badge/EPIC--Workflows-epic-green)](https://applied-python.github.io/epic/)
 [![Python 3.15](https://img.shields.io/badge/python-3.15%2B-blue?logo=python)](./pyproject.toml)
 [![uv managed](https://img.shields.io/badge/uv-managed-DE5FE9)](https://docs.astral.sh/uv/)
 [![ty type checked](https://img.shields.io/badge/ty-type_checked-2F80ED)](https://docs.astral.sh/ty/)
@@ -75,11 +75,18 @@ This project produces the same results in several useful forms.
 - **src/datafun/** - project logic
 - **zensical.toml** - update documentation site metadata
 
-## Common Workflow
+## Explore This Project
 
 Follow the
-[step-by-step workflow guide](https://denisecase.github.io/pro-analytics-02/workflow-b-apply-example-project/)
+[E Workflow](https://applied-python.github.io/epic/)
 carefully.
+
+## Make It Yours
+
+To continue with the
+[EPIC Workflows](https://applied-python.github.io/epic/),
+see [Project Instructions](docs/project-instructions.md)
+for a suggested technical modification and custom project ideas.
 
 ## Challenges
 
@@ -91,14 +98,13 @@ Working through issues is part of implementing professional projects.
 
 ## Success
 
-After completing Phase 1. **Start & Run**, you'll have the example project,
-running on your machine.
+You should have this project, running on your machine.
 A new file `project.log` will appear in the root project folder
 and running the example script will print out:
 
 ```shell
 ===================================
-END main() - Executed successfully!
+Executed successfully!
 ===================================
 ```
 
@@ -129,7 +135,7 @@ code .
 
 These are listed for convenience.
 For best results, follow the detailed instructions in
-[pro-analytics-02 guide](https://denisecase.github.io/pro-analytics-02/).
+[EPIC Workflows](https://applied-python.github.io/epic/).
 
 Use VS Code menu option `Terminal` / `New Terminal` to open a **VS Code terminal**
 in the root project folder.

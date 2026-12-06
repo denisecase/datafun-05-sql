@@ -134,7 +134,7 @@ def _title():
     Explore related data interactively.
     The data has two one-to-many relationships: **region:store:employee.**
     How to use: Choose a region.
-    SQL will join the related tables andreturn the result to Python.
+    SQL will join the related tables and return the result to Python.
     | [Project Source](https://github.com/denisecase/datafun-05-sql/blob/main/src/datafun/app.py)
     | [Project Docs](https://denisecase.github.io/datafun-05-sql/)
     ---
@@ -280,8 +280,8 @@ def _show_selection(region_dropdown):
 def _show_df_table_and_chart(region_dropdown, result_df):
     # === DISPLAY THE SQL QUERY RESULT ===
 
-    # Display the result dataframe and chart
-    # side by side (in a horizontal hstack).
+    # Display the result dataframe above the chart
+    # (stacked vertically in a vstack).
 
     # WHY: mark="bar" instead of .mark_bar(); same chart,
     # and type checkers can follow it.

@@ -29,6 +29,10 @@
 #
 # TOOLS: Zensical builds the documentation website.
 #        GitHub Pages hosts the published website.
+#        marimo (optional) publishes reactive Python notebooks with the docs.
+#
+# OBS: When pyproject.toml lists marimo, each marimo notebook is also
+#      published on the site (see step B3). No other setup is needed.
 #
 # REQ: Repository MUST contain .python-version, uv.lock, and zensical.toml.
 # REQ: Repository Settings > Pages > Build and deployment > Source:
@@ -153,7 +157,41 @@ jobs:
         # OBS: Zensical outputs to site/ by default; update this path if zensical.toml
         #      configures a different output directory.
 
-      - name: B3) Upload Pages artifact
+      # ============================================================
+      # === B (OPTIONAL): Add marimo notebooks to the site ===
+      # ============================================================
+      # WHY: A marimo notebook can run Python in the browser (WebAssembly).
+      #      It is an advanced extra, so it must never block the docs.
+      # REQ: Runs only when pyproject.toml lists marimo.
+      # OBS: Every committed .py file containing marimo.App( is published
+      #      at /<file name>/ on the docs site (app.py -> /app/).
+      # OBS: Files in a public/ folder next to a notebook are bundled with it.
+
+      - name: B3) Export marimo notebooks (skipped with a warning if one fails)
+        if: steps.docs_check.outputs.present == 'true'
+        run: |
+          if ! grep -q '"marimo' pyproject.toml; then
+            exit 0
+          fi
+          uv sync --frozen --all-groups || {
+            echo "::warning title=marimo skipped::Could not install all dependency groups."
+            exit 0
+          }
+          git ls-files '*.py' | xargs -r grep -l 'marimo.App(' | while read -r nb; do
+            name="$(basename "$nb" .py)"
+            if [ -e "site/$name" ]; then
+              echo "::warning title=marimo notebook skipped::site/$name already exists ($nb)."
+            elif uv run marimo export html-wasm --mode run --no-show-code --no-sandbox "$nb" -o "site/$name"; then
+              echo "marimo notebook $nb published at /$name/." >> "$GITHUB_STEP_SUMMARY"
+            else
+              rm -rf "site/$name"
+              echo "::warning title=marimo notebook skipped::$nb failed to export; docs still deploy."
+            fi
+          done
+        # WHY: --all-groups installs marimo whether it is a dependency or in a group.
+        # WHY: --no-sandbox uses the project environment and never stops to ask.
+
+      - name: B4) Upload Pages artifact
         if: steps.docs_check.outputs.present == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

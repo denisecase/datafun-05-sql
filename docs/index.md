@@ -7,8 +7,8 @@
 
 ## Professional Workflow
 
-See [**Workflow B: Apply Example Project**](https://denisecase.github.io/pro-analytics-02/workflow-b-apply-example-project/)
-to get a project like this running on your machine.
+Follow the [**EPIC Workflows**](https://applied-python.github.io/epic/)
+to get a project like this running on your machine and make it yours.
 
 ## Documentation Index
 
